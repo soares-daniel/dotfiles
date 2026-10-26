@@ -132,7 +132,9 @@ eval "$(starship init zsh)"
 
 # Misc aliases
 alias la=tree
-alias cat=bat
+alias bat='bat --paging=never'
+alias batn='bat --style=numbers --paging=never'
+alias batp='bat --plain --paging=never'
 alias cl='clear'
 alias reload='source ~/.zshrc && echo "Zshrc reloaded!"'
 
