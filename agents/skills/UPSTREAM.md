@@ -47,8 +47,45 @@ Only externally sourced skills are listed. Custom skills (`linear-design`, `test
 | `deslop` | `cursor-team-kit/skills/deslop` | none | none |
 | `thermo-nuclear-code-quality-review` | `cursor-team-kit/skills/thermo-nuclear-code-quality-review` | none | none |
 
+## pstack
+
+- **Repository:** https://github.com/backnotprop/pstack
+- **Commit:** `6c75f4e67546c2ddbf9634734c1e3ebbea34861a`
+- **License:** MIT, Copyright (c) 2026 Lauren Tan
+
+### Classification
+
+- **Selected upstream skills:** `statechart`.
+- **Required upstream dependencies:** none.
+
+| Local skill | Upstream path | Dependencies | Adaptations |
+|-------------|---------------|--------------|-------------|
+| `statechart` | `skills/statechart` | none | none |
+
 ## Deliberately excluded
 
 - `poteto-mode`, `arena`, `swarm`, `interrogate` (pstack): expensive multi-agent workflows that conflict with the budget-conscious design.
 - `no-comments` (pstack): comment-review skill whose value overlaps with `deslop` for routine code slop and `thermo-nuclear-code-quality-review` for deep review.
 - Other pstack/cursor-team-kit skills: not required by the selected skills and not independently needed.
+
+## ASD-STE100 Simplified Technical English
+
+- **Repository:** https://github.com/danyuchn/asd-ste100-skill
+- **Commit:** `d714e5364e16825dbb6fe7194671d6a435e9fb3f`
+- **License:** MIT, Copyright (c) 2026 Dustin Yuchen Teng
+- **Local skill:** `asd-ste100`
+
+| Local skill | Upstream path | Dependencies | Adaptations |
+|-------------|---------------|--------------|-------------|
+| `asd-ste100` | `/` (SKILL.md at repo root) | none | none |
+
+## Netresearch agent-rules
+
+- **Repository:** https://github.com/netresearch/agent-rules-skill
+- **Commit:** `001430d8a1fe2485a08e9dc630fdae05cb1ba435`
+- **License:** MIT AND CC-BY-SA-4.0, Copyright (c) 2025-2026 Netresearch DTT GmbH
+- **Local skill:** `agent-rules`
+
+| Local skill | Upstream path | Dependencies | Adaptations |
+|-------------|---------------|--------------|-------------|
+| `agent-rules` | `skills/agent-rules` | bash 4.3+, jq 1.7+, git 2.0+ | License files copied beside the skill. |
