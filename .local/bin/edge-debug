@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# ~/.local/bin/edge-debug — Edge in a dedicated profile with a local DevTools port
+# for chrome-devtools-mcp (--browserUrl http://127.0.0.1:9222).
+#
+# Chromium (and Edge since v136) ignores --remote-debugging-port unless the
+# profile lives outside the default directory, hence --user-data-dir below.
+# Scale/Wayland handling stays in ~/.local/bin/edge.
+exec "$HOME/.local/bin/edge" \
+	--user-data-dir="$HOME/.config/edge-debug" \
+	--remote-debugging-port=9222 \
+	"$@"

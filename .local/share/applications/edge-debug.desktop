@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Edge (Debug)
+GenericName=Web Browser
+Comment=Microsoft Edge in a debug profile with DevTools port 9222
+Exec=/home/d-a-soares/.local/bin/edge-debug %U
+Icon=microsoft-edge
+Terminal=false
+Categories=Network;WebBrowser;
+StartupNotify=true
