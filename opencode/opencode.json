@@ -10,13 +10,14 @@
       "effect": "deny"
     }
   ],
+  "default_agent": "orchestrator",
   "small_model": "github-copilot/gpt-6-luna",
-  "agent": {
+  "agents": {
     "explore": {
-      "disable": true
+      "disabled": true
     },
     "general": {
-      "disable": true
+      "disabled": true
     },
     "title": {
       "model": "github-copilot/gpt-6-luna"
