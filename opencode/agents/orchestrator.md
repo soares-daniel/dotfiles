@@ -1,5 +1,5 @@
 ---
-model: opencode-go/deepseek-v4.1-flash
+model: github-copilot/gpt-6.1-terra
 ---
 
 <Role>
