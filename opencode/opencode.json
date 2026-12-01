@@ -11,7 +11,8 @@
     }
   ],
   "default_agent": "orchestrator",
-  "small_model": "github-copilot/gpt-6-luna",
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "small_model": "opencode-go/deepseek-v4.1-flash",
   "agents": {
     "explore": {
       "disabled": true
@@ -20,13 +21,13 @@
       "disabled": true
     },
     "title": {
-      "model": "github-copilot/gpt-6-luna"
+      "model": "opencode-go/deepseek-v4.1-flash"
     },
     "summary": {
-      "model": "github-copilot/gpt-6-luna"
+      "model": "opencode-go/deepseek-v4.1-flash"
     },
     "compaction": {
-      "model": "github-copilot/gpt-6-luna"
+      "model": "opencode-go/deepseek-v4.1-flash"
     }
   },
   "provider": {
