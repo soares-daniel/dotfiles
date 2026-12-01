@@ -23,3 +23,6 @@ opencode/*.bak
 opencode/*.backup-*
 
 .slim/
+
+# Agent working state and research evidence (local only)
+.agent/
