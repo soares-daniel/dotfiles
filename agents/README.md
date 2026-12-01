@@ -52,7 +52,6 @@ Some upstream skills also carry optional invocation metadata, such as `disable-m
 | `grill-with-docs` | Connects `grilling` and `domain-modeling` so decisions become glossary or ADR updates. | A plan needs deliberate questioning and durable documentation. | Heavy |
 | `unslop` | Removes AI patterns from prose and improves plain, specific writing. | Editing documentation, plans, summaries, or other generated text. | Writing |
 | `typescript-best-practices` | Applies the type-system principles using TypeScript-specific patterns and examples. | Reading or editing `.ts` or `.tsx` files. | Routine |
-| `deslop` | Removes behaviour-preserving generated-code slop such as unnecessary comments, defensive branches, escape-hatch casts, and avoidable nesting. | A focused cleanup pass is useful after implementation. | Review |
 | `thermo-nuclear-code-quality-review` | Performs an explicitly invoked, strict maintainability and abstraction review. | Large features, major refactors, architecture changes, or high-blast-radius work justify escalation. | Heavy |
 
 ### Required upstream dependencies

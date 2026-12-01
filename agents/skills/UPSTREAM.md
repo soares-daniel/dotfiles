@@ -34,7 +34,7 @@ Only externally sourced skills are listed. Custom skills (`linear-design`, `test
 
 ### Classification
 
-- **Selected upstream skills:** `unslop`, `typescript-best-practices`, `deslop`, `thermo-nuclear-code-quality-review`.
+- **Selected upstream skills:** `unslop`, `typescript-best-practices`, `thermo-nuclear-code-quality-review`.
 - **Required upstream dependencies:** `principle-type-system-discipline` is used by `typescript-best-practices`; `principle-boundary-discipline` is referenced by both type-discipline skills.
 - `principle-type-system-discipline` also mentions the upstream `encode-lessons-in-structure` principle. That skill is not installed here: no selected skill invokes it or uses a local relative reference, and this refinement does not add skills.
 
@@ -44,7 +44,6 @@ Only externally sourced skills are listed. Custom skills (`linear-design`, `test
 | `typescript-best-practices` | `pstack/skills/typescript-best-practices` | `principle-type-system-discipline`; references `principle-boundary-discipline` | none |
 | `principle-type-system-discipline` | `pstack/skills/principle-type-system-discipline` | `principle-boundary-discipline`; mentions uninstalled `encode-lessons-in-structure` | none |
 | `principle-boundary-discipline` | `pstack/skills/principle-boundary-discipline` | none | none |
-| `deslop` | `cursor-team-kit/skills/deslop` | none | none |
 | `thermo-nuclear-code-quality-review` | `cursor-team-kit/skills/thermo-nuclear-code-quality-review` | none | none |
 
 ## pstack
@@ -65,7 +64,7 @@ Only externally sourced skills are listed. Custom skills (`linear-design`, `test
 ## Deliberately excluded
 
 - `poteto-mode`, `arena`, `swarm`, `interrogate` (pstack): expensive multi-agent workflows that conflict with the budget-conscious design.
-- `no-comments` (pstack): comment-review skill whose value overlaps with `deslop` for routine code slop and `thermo-nuclear-code-quality-review` for deep review.
+- `no-comments` (pstack): comment-review skill whose value overlaps with `thermo-nuclear-code-quality-review` for deep review.
 - Other pstack/cursor-team-kit skills: not required by the selected skills and not independently needed.
 
 ## ASD-STE100 Simplified Technical English
