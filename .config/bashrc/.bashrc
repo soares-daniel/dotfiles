@@ -19,3 +19,6 @@ alias cddatafactory="cd ~/softdev/code/ics2-ssa-data-factory"
 
 
 [ -f "/home/d-a-soares/.ssa/completion/ssa.bash" ] && source "/home/d-a-soares/.ssa/completion/ssa.bash" # SSA CLI completion
+
+# Vite+ bin (https://viteplus.dev)
+. "/home/d-a-soares/.config/vite-plus/env"

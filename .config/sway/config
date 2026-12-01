@@ -43,7 +43,7 @@ exec_always --no-startup-id ~/.config/sway/scripts/battery-low-notify.sh
 exec_always --no-startup-id ~/.config/sway/scripts/low_bat_notifier.sh
 exec_always --no-startup-id ~/.local/bin/edge_override_pwa_launcher
 # Terminal emulator
-set $term ghostty
+set $term /snap/bin/ghostty
 
 # Application launcher
 set $menu fuzzel

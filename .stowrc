@@ -4,3 +4,4 @@
 --ignore=run
 --ignore=':Zone.Identifier$'
 --no-folding
+--absolute
