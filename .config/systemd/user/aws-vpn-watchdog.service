@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep the AWS VPN connected
+Documentation=file:%h/.local/bin/aws-vpn-watchdog
+After=network.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=AWS_VPN_PROFILE=TAXUD
+Environment=AWS_VPN_CREDENTIALS=%h/.aws/vpn-credentials.txt
+ExecStart=%h/.local/bin/aws-vpn-watchdog check
+TimeoutStartSec=120

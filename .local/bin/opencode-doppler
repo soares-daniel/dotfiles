@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+server_url=http://127.0.0.1:4096
+
+if (($# == 0)); then
+  exec doppler run --project opencode --config dev -- opencode --server "$server_url"
+fi
+
+case "$1" in
+  service)
+    shift
+    case "${1:-status}" in
+      status) exec systemctl --user status opencode-serve.service --no-pager -l ;;
+      restart|start|stop)
+        action=$1
+        shift
+        exec systemctl --user "$action" opencode-serve.service
+        ;;
+      *) exec opencode service "$@" ;;
+    esac
+    ;;
+  run)
+    exec doppler run --project opencode --config dev -- opencode --server "$server_url" "$@"
+    ;;
+  mini)
+    exec doppler run --project opencode --config dev -- opencode --server "$server_url" "$@"
+    ;;
+  serve)
+    exec doppler run --project opencode --config dev -- opencode serve "$@"
+    ;;
+  acp|auth|debug|mcp|models|pair|plugin|reload|session|stats|uninstall|update|upgrade|api)
+    exec doppler run --project opencode --config dev -- opencode --server "$server_url" "$@"
+    ;;
+  *)
+    exec doppler run --project opencode --config dev -- opencode --server "$server_url" "$@"
+    ;;
+esac

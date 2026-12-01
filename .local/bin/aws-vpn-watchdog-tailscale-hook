@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Optional aws-vpn-watchdog hook: pause Tailscale DNS only while AWS connects.
+# Install by symlinking this file into ~/.config/aws-vpn-watchdog/hooks.d.
+
+readonly STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/aws-vpn-watchdog"
+readonly STATE_FILE="$STATE_DIR/tailscale-dns"
+
+mkdir -p "$STATE_DIR"
+
+log() {
+  printf '%s %s\n' "$(date -Is)" "$*"
+}
+
+tailscale_running() {
+  command -v tailscale >/dev/null 2>&1 &&
+    timeout 5 tailscale status --json 2>/dev/null |
+      jq -e '.BackendState == "Running"' >/dev/null 2>&1
+}
+
+tailscale_dns_enabled() {
+  tailscale debug prefs 2>/dev/null | jq -r '.CorpDNS // false'
+}
+
+restore_dns() {
+  [ -f "$STATE_FILE" ] || return 0
+
+  local original
+  original="$(cat "$STATE_FILE")"
+  case "$original" in
+    true|false) ;;
+    *)
+      log "WARN: invalid Tailscale DNS state; removing $STATE_FILE"
+      rm -f "$STATE_FILE"
+      return 0
+      ;;
+  esac
+
+  if tailscale set --accept-dns="$original" >/dev/null 2>&1; then
+    rm -f "$STATE_FILE"
+    log "restored Tailscale DNS (accept-dns=$original)"
+  else
+    log "WARN: could not restore Tailscale DNS (accept-dns=$original)"
+    return 1
+  fi
+}
+
+scope_dns() {
+  command -v resolvectl >/dev/null 2>&1 || return 0
+  tailscale_running || return 0
+
+  # Keep MagicDNS for the tailnet without letting it capture corporate names.
+  resolvectl default-route tailscale0 no >/dev/null 2>&1 ||
+    sudo -n resolvectl default-route tailscale0 no >/dev/null 2>&1 || true
+  resolvectl domain tailscale0 '~tail682b5e.ts.net' >/dev/null 2>&1 ||
+    sudo -n resolvectl domain tailscale0 '~tail682b5e.ts.net' >/dev/null 2>&1 || true
+}
+
+case "${1:-}" in
+  pre-connect)
+    # Repair an interrupted earlier attempt before changing the setting again.
+    restore_dns || true
+    if tailscale_running && [ "$(tailscale_dns_enabled)" = true ]; then
+      printf 'true\n' >"$STATE_FILE"
+      if tailscale set --accept-dns=false >/dev/null 2>&1; then
+        log "temporarily disabled Tailscale DNS for AWS connect"
+      else
+        log "WARN: could not disable Tailscale DNS"
+        exit 1
+      fi
+    fi
+    ;;
+  post-connect|connect-failed)
+    restore_dns
+    scope_dns
+    ;;
+  restore)
+    restore_dns
+    scope_dns
+    ;;
+  status)
+    if [ -f "$STATE_FILE" ]; then
+      printf 'tailscale dns: pending restore to %s\n' "$(cat "$STATE_FILE")"
+    else
+      printf 'tailscale dns: no pending restore\n'
+    fi
+    ;;
+  *)
+    printf 'usage: %s {pre-connect|post-connect|connect-failed|restore|status}\n' "${0##*/}" >&2
+    exit 2
+    ;;
+esac

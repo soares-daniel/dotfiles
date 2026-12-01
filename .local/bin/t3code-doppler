@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+exec doppler run --project opencode --config dev -- /home/d-a-soares/.local/bin/t3code "$@"

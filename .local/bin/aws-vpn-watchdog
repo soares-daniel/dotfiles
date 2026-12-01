@@ -1,0 +1,281 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Keep the AWS VPN Client connected.
+# Optional integrations are executable hooks in ~/.config/aws-vpn-watchdog/hooks.d.
+# Hooks receive one of: pre-connect, post-connect, connect-failed.
+#
+# Usage:
+#   aws-vpn-watchdog check    # one-shot health check (used by the timer)
+#   aws-vpn-watchdog on       # resume watchdog + connect now
+#   aws-vpn-watchdog off      # pause watchdog + disconnect now
+#   aws-vpn-watchdog restart  # disconnect + reconnect now
+#   aws-vpn-watchdog status   # show current state
+#
+# Environment:
+#   AWS_VPN_PROFILE           profile name (default: TAXUD)
+#   AWS_VPN_CREDENTIALS       auth-user-pass file (default: ~/.aws/vpn-credentials.txt)
+#   AWS_VPN_MIN_RETRY_SECONDS minimum seconds between failed reconnect attempts
+#   AWS_VPN_INTERFACE         tunnel interface (default: tun0)
+#   AWS_VPN_BACKEND           auto, aws, or ssa (default: auto)
+#   AWS_VPN_HOOKS_DIR         lifecycle hooks directory
+
+readonly STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/aws-vpn-watchdog"
+readonly PAUSE_FILE="$STATE_DIR/paused"
+readonly ATTEMPT_FILE="$STATE_DIR/last-attempt"
+readonly LOCK_FILE="$STATE_DIR/lock"
+readonly PROFILE="${AWS_VPN_PROFILE:-TAXUD}"
+readonly CREDENTIALS="${AWS_VPN_CREDENTIALS:-$HOME/.aws/vpn-credentials.txt}"
+readonly MIN_RETRY_SECONDS="${AWS_VPN_MIN_RETRY_SECONDS:-60}"
+readonly INTERFACE="${AWS_VPN_INTERFACE:-tun0}"
+readonly BACKEND="${AWS_VPN_BACKEND:-auto}"
+readonly HOOKS_DIR="${AWS_VPN_HOOKS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/aws-vpn-watchdog/hooks.d}"
+
+case "$BACKEND" in
+  auto|aws|ssa) ;;
+  *) printf 'invalid AWS_VPN_BACKEND: %s\n' "$BACKEND" >&2; exit 2 ;;
+esac
+
+mkdir -p "$STATE_DIR"
+
+log() {
+  printf '%s %s\n' "$(date -Is)" "$*"
+}
+
+find_client() {
+  if command -v aws-vpn-client >/dev/null 2>&1; then
+    command -v aws-vpn-client
+    return 0
+  fi
+  if [ -x /opt/awsvpnclient/aws-vpn-client ]; then
+    printf '%s\n' /opt/awsvpnclient/aws-vpn-client
+    return 0
+  fi
+  return 1
+}
+
+CLIENT="$(find_client || true)"
+if [ -z "$CLIENT" ]; then
+  log "aws-vpn-client not found (AWS VPN Client v6+ is required)"
+  exit 1
+fi
+
+aws_connections() {
+  timeout 10 "$CLIENT" list-connections 2>/dev/null || true
+}
+
+aws_connected() {
+  local json
+  json="$(aws_connections)"
+  [ -n "$json" ] || return 1
+  jq -e --arg p "$PROFILE" \
+    'any(.[]; .["profile-name"] == $p and .["connection-status"] == "Connected")' \
+    >/dev/null 2>&1 <<<"$json"
+}
+
+tun_has_address() {
+  ip -4 -o addr show dev "$INTERFACE" 2>/dev/null | grep -q 'inet '
+}
+
+healthy() {
+  aws_connected && tun_has_address
+}
+
+run_hooks() {
+  local event="$1" hook
+  [ -d "$HOOKS_DIR" ] || return 0
+
+  for hook in "$HOOKS_DIR"/*; do
+    [ -f "$hook" ] && [ -x "$hook" ] || continue
+    if ! AWS_VPN_EVENT="$event" AWS_VPN_PROFILE="$PROFILE" AWS_VPN_INTERFACE="$INTERFACE" "$hook" "$event"; then
+      return 1
+    fi
+  done
+}
+
+connect_in_progress=0
+restore_hooks() {
+  if [ "$connect_in_progress" -eq 1 ]; then
+    run_hooks connect-failed || true
+    connect_in_progress=0
+  fi
+}
+trap restore_hooks EXIT
+
+use_ssa() {
+  [ "$BACKEND" = ssa ] || {
+    [ "$BACKEND" = auto ] && command -v ssa >/dev/null 2>&1
+  }
+}
+
+disconnect_vpn() {
+  if use_ssa; then
+    timeout 30 ssa vpn off >/dev/null 2>&1 || true
+  else
+    "$CLIENT" disconnect --profile-name "$PROFILE" >/dev/null 2>&1 || true
+  fi
+  log "disconnected AWS VPN profile $PROFILE"
+}
+
+connect_vpn() {
+  if ! run_hooks pre-connect; then
+    log "pre-connect hook failed"
+    return 1
+  fi
+  connect_in_progress=1
+
+  "$CLIENT" disconnect --profile-name "$PROFILE" >/dev/null 2>&1 || true
+  log "connecting AWS VPN profile $PROFILE"
+
+  if use_ssa; then
+    if ! result="$(timeout 90 ssa vpn on 2>&1)"; then
+      log "ssa vpn on failed: $result"
+      return 1
+    fi
+  else
+    local -a auth_args=()
+    if [ -f "$CREDENTIALS" ]; then
+      auth_args=(--auth-user-pass "$CREDENTIALS")
+    fi
+    if ! result="$(timeout 60 "$CLIENT" connect --profile-name "$PROFILE" \
+      "${auth_args[@]}" 2>&1)"; then
+      log "AWS connect command failed: $result"
+      return 1
+    fi
+  fi
+
+  local i
+  for i in $(seq 1 30); do
+    if healthy; then
+      if ! run_hooks post-connect; then
+        log "WARN: post-connect hook failed"
+      fi
+      connect_in_progress=0
+      log "AWS VPN healthy"
+      return 0
+    fi
+    sleep 1
+  done
+
+  log "AWS connect returned but tunnel is not healthy"
+  return 1
+}
+
+with_lock() {
+  exec 9>"$LOCK_FILE"
+  if ! flock -n 9; then
+    log "another invocation is running"
+    exit 0
+  fi
+}
+
+with_lock_wait() {
+  exec 9>"$LOCK_FILE"
+  flock 9
+}
+
+seconds_since_attempt() {
+  local last now
+  last=0
+  [ -f "$ATTEMPT_FILE" ] && last="$(cat "$ATTEMPT_FILE" 2>/dev/null || echo 0)"
+  now="$(date +%s)"
+  printf '%s\n' "$((now - last))"
+}
+
+record_attempt() {
+  date +%s >"$ATTEMPT_FILE"
+}
+
+pause_watchdog() {
+  touch "$PAUSE_FILE"
+}
+
+resume_watchdog() {
+  rm -f "$PAUSE_FILE"
+}
+
+command_status() {
+  printf 'profile: %s\n' "$PROFILE"
+  printf 'backend: %s\n' "$BACKEND"
+  if aws_connected; then
+    printf 'aws: connected\n'
+  else
+    printf 'aws: disconnected\n'
+  fi
+  if tun_has_address; then
+    printf '%s: %s\n' "$INTERFACE" "$(ip -4 -br addr show dev "$INTERFACE" | awk '{print $3}')"
+  else
+    printf '%s: absent or no IPv4 address\n' "$INTERFACE"
+  fi
+  printf 'hooks: %s\n' "$HOOKS_DIR"
+  if [ -f "$PAUSE_FILE" ]; then
+    printf 'watchdog: paused\n'
+  else
+    printf 'watchdog: active\n'
+  fi
+  printf 'timer: %s\n' "$(systemctl --user is-active aws-vpn-watchdog.timer 2>/dev/null || true)"
+}
+
+command_check() {
+  if [ -f "$PAUSE_FILE" ]; then
+    log "watchdog paused; not reconnecting"
+    exit 0
+  fi
+
+  if healthy; then
+    exit 0
+  fi
+
+  with_lock
+
+  if healthy; then
+    exit 0
+  fi
+
+  local elapsed
+  elapsed="$(seconds_since_attempt)"
+  if [ "$elapsed" -lt "$MIN_RETRY_SECONDS" ]; then
+    log "AWS VPN unhealthy; last attempt ${elapsed}s ago, waiting"
+    exit 0
+  fi
+
+  record_attempt
+  connect_vpn
+}
+
+command_on() {
+  resume_watchdog
+  with_lock
+  if healthy; then
+    log "AWS VPN already healthy"
+    return 0
+  fi
+  record_attempt
+  connect_vpn
+}
+
+command_off() {
+  pause_watchdog
+  with_lock_wait
+  disconnect_vpn
+}
+
+command_restart() {
+  resume_watchdog
+  with_lock
+  record_attempt
+  disconnect_vpn
+  connect_vpn
+}
+
+case "${1:-check}" in
+  check) command_check ;;
+  on) command_on ;;
+  off) command_off ;;
+  restart) command_restart ;;
+  status) command_status ;;
+  *)
+    printf 'usage: %s {check|on|off|restart|status}\n' "${0##*/}" >&2
+    exit 2
+    ;;
+esac
