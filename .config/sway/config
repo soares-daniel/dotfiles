@@ -43,7 +43,11 @@ exec_always --no-startup-id ~/.config/sway/scripts/battery-low-notify.sh
 exec_always --no-startup-id ~/.config/sway/scripts/low_bat_notifier.sh
 exec_always --no-startup-id ~/.local/bin/edge_override_pwa_launcher
 # Terminal emulator
-set $term /snap/bin/ghostty
+# GTK_IM_MODULE=simple keeps dead-key/compose handling inside GTK. Since GTK
+# 4.19.2 (snap ghostty bundles 4.22.4) compose is delegated to the Wayland
+# text-input protocol, which sway has no IME for, so `us(intl)` dead keys
+# produced nothing. Do not remove.
+set $term env GTK_IM_MODULE=simple /snap/bin/ghostty
 
 # Application launcher
 set $menu fuzzel
@@ -322,7 +326,7 @@ assign [app_id="msedge-_cifhbcnohmdccbgoicgdjpfamggdegmo-Default"] workspace num
 # Browser
 exec --no-startup-id microsoft-edge-stable
 # Terminal
-exec --no-startup-id ghostty
+exec --no-startup-id env GTK_IM_MODULE=simple /snap/bin/ghostty
 # IntelliJ IDEA (native Wayland wrapper)
 exec --no-startup-id idea-wayland
 # Teams PWA inside Edge profile
