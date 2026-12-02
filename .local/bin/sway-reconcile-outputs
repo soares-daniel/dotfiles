@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# Reconcile Sway outputs with the physically connected heads.
+#
+# Called by kanshi-output-watcher on every real hotplug, and by the
+# locked-screen emergency keybinding (--force). This exists because a hotplug
+# while the session is locked (swaylock) cannot be recovered with
+# `swaymsg reload`, and because DPMS power-off must never leave the machine
+# with no visible output.
+#
+# kanshi still owns the real profiles (mode/position/scale). This script only
+# guarantees the laptop panel is available as a fallback, so the session is
+# never left with zero active outputs.
+
+internal=eDP-1
+force=0
+case "${1:-}" in
+  -f|--force) force=1 ;;
+esac
+
+outputs=$(swaymsg -t get_outputs -r 2>/dev/null) || exit 0
+[ -n "$outputs" ] || exit 0
+
+active=$(jq '[.[] | select(.active)] | length' <<<"$outputs" 2>/dev/null) || exit 0
+external=$(jq --arg internal "$internal" '[.[] | select(.name != $internal)] | length' <<<"$outputs" 2>/dev/null) || exit 0
+
+# Enable the internal panel when nothing external is connected, when nothing
+# is active at all, or when explicitly forced from the emergency keybinding.
+# `enable` must come first: `power on` cannot override enabled=false.
+if [ "$force" -eq 1 ] || [ "$external" -eq 0 ] || [ "$active" -eq 0 ]; then
+  swaymsg "output $internal enable" >/dev/null 2>&1 || true
+fi
+
+# A real hotplug means the user is present, so wake every enabled output.
+swaymsg 'output * power on' >/dev/null 2>&1 || true
+
+# Recover kanshi if a burst of hotplug events tripped systemd's start limit.
+if systemctl --user is-failed --quiet kanshi.service 2>/dev/null; then
+  systemctl --user reset-failed kanshi.service 2>/dev/null || true
+  systemctl --user start kanshi.service 2>/dev/null || true
+fi

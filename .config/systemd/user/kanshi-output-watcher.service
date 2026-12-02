@@ -1,10 +1,11 @@
 [Unit]
 Description=Kanshi output change watcher
+Documentation=file:%h/.local/bin/kanshi-output-watcher
 After=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=/home/d-a-soares/.local/bin/kanshi-output-watcher
+ExecStart=%h/.local/bin/kanshi-output-watcher
 Restart=always
 RestartSec=3
 

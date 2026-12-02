@@ -1,38 +1,41 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -uo pipefail
 
-# Watch Sway output (hotplug) events and restart kanshi so it re-applies
-# the correct profile. This handles dock disconnects that happen while the
-# session is locked (swaylock) where kanshi might otherwise miss the event.
+# Re-apply output state after Sway output (hotplug) events, including while
+# the session is locked, where `swaymsg reload` is not available.
 #
-# We only restart kanshi if it is already active. This avoids a race with
-# swayidle, which intentionally stops kanshi before DPMS-off.
+# kanshi reacts to real hotplugs by itself. This watcher is the safety net: on
+# every real change of the set of connected heads it makes sure the laptop
+# panel is enabled and every enabled output is powered on, so a disconnect
+# during swaylock or after DPMS-off cannot leave a black screen.
+#
+# DPMS and enable/disable changes do not alter the connected-head signature,
+# so they are ignored: swayidle owns DPMS and kanshi owns enable/disable.
+
+reconcile="${HOME}/.local/bin/sway-reconcile-outputs"
+
+connected_signature() {
+  swaymsg -t get_outputs -r 2>/dev/null \
+    | jq -r '[.[] | "\(.name)|\(.make)|\(.model)|\(.serial)"] | sort | join(";")' 2>/dev/null
+}
+
+prev=$(connected_signature || true)
+"$reconcile" >/dev/null 2>&1 || true
 
 while true; do
-    # Block until an output event fires.
-    if ! swaymsg -t subscribe '["output"]' >/dev/null 2>&1; then
-        # Sway not running yet; back off and retry.
-        sleep 5
-        continue
-    fi
+  # Block until an output event fires; non-zero if sway is not running yet.
+  if ! swaymsg -t subscribe '["output"]' >/dev/null 2>&1; then
+    sleep 5
+    continue
+  fi
 
-    # Debounce: rapid-fire events often come in bursts (e.g. 5 in 7s
-    # during a USB-C replug with DP-1 -> DP-2 port swap). Coalesce them
-    # so we restart kanshi once per burst instead of hitting
-    # systemd's start rate limiter (start-limit-hit).
-    sleep 3
+  # Debounce bursts: a USB-C replug emits several events in a row.
+  sleep 2
 
-    # Recover a rate-limited kanshi. A burst of restarts can leave it in
-    # failed (start-limit-hit); active-check alone would then ignore it
-    # forever, leaving outputs on sway's fallback config.
-    if systemctl --user is-failed --quiet kanshi.service 2>/dev/null; then
-        systemctl --user reset-failed kanshi.service 2>/dev/null || true
-        systemctl --user start kanshi.service 2>/dev/null || true
-    # Only restart kanshi when it is already running. If swayidle has
-    # intentionally stopped it for DPMS, leave it stopped.
-    elif systemctl --user is-active --quiet kanshi.service 2>/dev/null; then
-        # Clear the rate-limiter counter so a burst doesn't trip it.
-        systemctl --user reset-failed kanshi.service 2>/dev/null || true
-        systemctl --user restart kanshi.service
-    fi
+  sig=$(connected_signature || true)
+  [ -n "$sig" ] || continue
+  [ "$sig" = "$prev" ] && continue
+  prev="$sig"
+
+  "$reconcile" >/dev/null 2>&1 || true
 done

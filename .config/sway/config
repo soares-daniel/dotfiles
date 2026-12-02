@@ -38,7 +38,7 @@ set $right l
 # Start
 exec dunst
 exec_always --no-startup-id "systemctl --user restart kanshi.service"
-exec_always --no-startup-id "systemctl --user start kanshi-output-watcher.service"
+exec_always --no-startup-id "systemctl --user restart kanshi-output-watcher.service"
 exec_always --no-startup-id ~/.config/sway/scripts/battery-low-notify.sh
 exec_always --no-startup-id ~/.config/sway/scripts/low_bat_notifier.sh
 exec_always --no-startup-id ~/.local/bin/edge_override_pwa_launcher
@@ -133,7 +133,7 @@ client.background n/a #1a1a1f n/a
     bindsym $mod+Shift+e exec wlogout
 
     # Emergency display recovery during lock (black screen after dock disconnect)
-    bindsym --locked Ctrl+Alt+Delete exec ~/.local/bin/sway-emergency-display
+    bindsym --locked Ctrl+Alt+Delete exec ~/.local/bin/sway-reconcile-outputs --force
 
     # Open browser (Note: Might need scale script in .local/bin if new browser, currently only supported for edge)
     bindsym $mod+b exec ~/.local/bin/$browser

@@ -6,16 +6,16 @@ pkill -x swayidle || true
 
 # Idle policy:
 # - 2 min: lock session (swaylock, solid black + clock)
-# - 5 min: stop kanshi, then DPMS power off monitors
-#   Stopping kanshi BEFORE DPMS off prevents the race condition where
-#   kanshi sees DPMS-off as a physical disconnect and misconfigures outputs.
-#   On resume, kanshi is restarted after monitors are back so it sees the
-#   full setup and applies the correct profile cleanly.
+# - 5 min: DPMS power off monitors
+#   kanshi is deliberately left running: it only listens to output-manager
+#   hotplug events and ignores DPMS power state, so there is no race to avoid.
+#   Keeping it alive lets it re-apply a profile when a monitor is unplugged,
+#   even while the session is locked.
 # - 10 min: suspend (battery only)
 # - before-sleep: always lock
 exec swayidle -w \
   timeout 120 'swaylock -f' \
-  timeout 300 'systemctl --user stop kanshi.service; swaymsg "output * power off"' \
-  resume 'swaymsg "output * power on" && for i in 1 2 3; do sleep 2 && systemctl --user start kanshi.service && break; done && sway-fix-aws-vpn' \
+  timeout 300 'swaymsg "output * power off"' \
+  resume 'swaymsg "output * power on" && sway-fix-aws-vpn' \
   timeout 600 '~/.local/bin/sway-suspend-if-not-ac' \
   before-sleep 'swaylock -f'
