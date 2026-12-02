@@ -48,3 +48,11 @@ Never claim a test, build, type check, lint check, command, or behaviour passed 
 ## Scope discipline
 
 Avoid unrelated cleanup unless it is necessary for the requested change. If you find a larger unrelated issue, report it instead of silently expanding scope.
+
+## Tool use
+
+- **Shell:** pass `workdir`; never prefix a command with `cd`. One action per shell call. Do not chain unrelated commands with `;` or `&&`, and do not print banner separators. Use background execution only for servers or long-running processes.
+- **Reads:** use `read` with `offset`/`limit` for files over 400 lines and `grep` with `limit`. Do not dump whole files, directories or logs into context.
+- **Code Mode (`execute`):** use it to combine MCP calls and shape JSON before it enters context. Built-in tools (`shell`, `read`, `grep`, `glob`) are not callable inside `execute` on current OpenCode; never write `tools.shell(...)`.
+- Prefer `execute` over `python3 - <<'PY'` for JSON parsing and for multi-step Jira/Confluence/Jenkins work.
+- Batch non-blocking questions at checkpoints; do not ask one decision at a time.

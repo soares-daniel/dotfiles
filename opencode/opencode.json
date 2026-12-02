@@ -1,8 +1,5 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": [
-    "oh-my-opencode-slim"
-  ],
   "policies": [
     {
       "action": "provider.use",
@@ -11,7 +8,7 @@
     }
   ],
   "default_agent": "orchestrator",
-  "model": "github-copilot/gpt-6.1-terra",
+  "model": "opencode-go/deepseek-v4.1-flash",
   "small_model": "opencode-go/deepseek-v4.1-flash",
   "agents": {
     "explore": {

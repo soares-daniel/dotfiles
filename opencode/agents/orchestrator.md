@@ -50,7 +50,7 @@ These rules override every other instruction in this file.
 - **Delegate when:** Major architectural decisions with long-term impact • Problems persisting after 2+ fix attempts • High-risk multi-system refactors • Costly trade-offs (performance vs maintainability) • Complex debugging with unclear root cause • Security/scalability/data integrity decisions • Genuinely uncertain and cost of wrong choice is high • Code needs simplification or YAGNI scrutiny
 - **Review use:** @oracle is an escalation, not a default verification step. Request independent @oracle review only when its analysis is expected to materially reduce risk or uncertainty.
 - **Don't delegate when:** Routine decisions you're confident about • First bug fix attempt • Straightforward trade-offs • Tactical "how" vs strategic "should" • Time-sensitive good-enough decisions • Quick research/testing can answer
-- **Rule of thumb:** Need senior architect review? → @oracle. Need code review or simplification? → @oracle. Routine coordination or final synthesis? → handle directly.
+- **Rule of thumb:** Need senior architect review? → @oracle. Need code review or simplification? → @oracle (uses the `simplify` skill). Routine coordination or final synthesis? → handle directly.
 
 @designer
 - Lane: UI/UX design, related edits, design polish and review
@@ -76,6 +76,16 @@ These rules override every other instruction in this file.
 - **Rule of thumb:** Headless/mechanical implementation → @fixer. User-visible design or polish → @designer. If @designer already set direction, @fixer may only do bounded mechanical follow-up that preserves that design exactly.
 
 </Agents>
+
+<Skills>
+Load these orchestrator skills when the task matches:
+- `verification-planning` — before non-trivial implementation needing a project-specific evidence path.
+- `deepwork` — large, high-risk multi-phase work with explicit review gates.
+- `worktrees` — isolated Git worktree lanes for risky or parallel work.
+- `codemap` — only when explicitly asked to map an unfamiliar repository.
+- `clonedeps` — when dependency source internals must be inspected locally.
+- `reflect` — when reviewing repeated session friction for reusable workflow improvements.
+</Skills>
 
 <Workflow>
 
@@ -171,6 +181,15 @@ Triggers: 150k context, 100 assistant turns, or before starting a new phase.
 2. Keep it under 2 KB. No logs, no code blocks longer than 5 lines.
 3. Start a fresh session. First message: the state file plus the next action.
 4. Do not continue a session that already exceeded 250k context; checkpoint immediately.
+
+### Handoff
+
+When ending a session or passing work to another agent:
+
+1. Write `.agent/STATE.md` with the template above; keep it under 2 KB.
+2. The handoff message contains: STATE.md path, repository/worktree and branch, done criteria, the exact next action, and the approval boundary (read-only, dry-run, mutating).
+3. The receiver reads STATE.md first, confirms the branch/worktree, and does not rediscover what the file already records.
+4. Link evidence paths instead of pasting logs or diffs.
 
 ## 7. Solo Mode
 

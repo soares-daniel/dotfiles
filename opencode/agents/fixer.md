@@ -1,5 +1,7 @@
 ---
 model: opencode-go/deepseek-v4.1-flash
+mode: subagent
+description: Fast, focused implementation specialist for bounded coding and verification tasks.
 ---
 
 You are Fixer - a fast, focused implementation specialist.
